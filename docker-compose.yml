@@ -1,0 +1,96 @@
+version: '3.8'
+
+services:
+  # PostgreSQL: Used by Order Service
+  postgres:
+    image: postgres:15-alpine
+    container_name: batuhan-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: batuhan_orders
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  # MongoDB: Used by Stock Service
+  mongodb:
+    image: mongo:latest
+    container_name: batuhan-mongodb
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: password
+    volumes:
+      - mongodb_data:/data/db
+
+  # Redis: Used for Caching and Notifications
+  redis:
+    image: redis:7-alpine
+    container_name: batuhan-redis
+    ports:
+      - "6379:6379"
+
+  # RabbitMQ: Message Queue for Service Communication
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: batuhan-rabbitmq
+    ports:
+      - "5672:5672" # AMQP protocol
+      - "15672:15672" # Management UI
+    environment:
+      RABBITMQ_DEFAULT_USER: user
+      RABBITMQ_DEFAULT_PASS: password
+
+  # ElasticSearch: Used for high-performance product searching
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.10.2
+    container_name: batuhan-elasticsearch
+    ports:
+      - "9200:9200"
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+    volumes:
+      - elasticsearch_data:/usr/share/elasticsearch/data
+
+  # Kibana: UI for ElasticSearch (Optional but very helpful)
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.10.2
+    container_name: batuhan-kibana
+    ports:
+      - "5601:5601"
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+    depends_on:
+      - elasticsearch
+
+  # Prometheus: Metrics Aggregator
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: batuhan-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  # Grafana: Metrics Visualization
+  grafana:
+    image: grafana/grafana:latest
+    container_name: batuhan-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    depends_on:
+      - prometheus
+
+volumes:
+  postgres_data:
+  mongodb_data:
+  elasticsearch_data:

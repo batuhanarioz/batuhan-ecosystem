@@ -1,0 +1,64 @@
+name: Nexus CI Pipeline
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: user
+          POSTGRES_PASSWORD: password
+          POSTGRES_DB: nexus_orders
+        ports:
+          - 5432:5432
+      mongodb:
+        image: mongo:latest
+        ports:
+          - 27017:27017
+      rabbitmq:
+        image: rabbitmq:3-management-alpine
+        ports:
+          - 5672:5672
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install Root Dependencies
+        run: npm install
+
+      - name: Build Common Library
+        run: |
+          cd services/common
+          npm install
+          npm run build || true
+
+      - name: Start Services
+        run: |
+          # In CI, we would normally use a more robust way to start services
+          # For demonstration in README/CV, we show how we start them
+          cd services/auth-service && npm install && npm run dev &
+          cd services/order-service && npm install && npx prisma db push && npm run dev &
+          cd services/stock-service && npm install && npm run dev &
+          cd services/api-gateway && npm install && npm run dev &
+          sleep 30 # Give them time to start
+
+      - name: Run Integration Tests
+        run: npm test

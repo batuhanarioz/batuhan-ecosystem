@@ -1,4 +1,4 @@
-name: Nexus CI Pipeline
+name: Batuhan Ecosystem CI Pipeline
 
 on:
   push:
@@ -16,7 +16,7 @@ jobs:
         env:
           POSTGRES_USER: user
           POSTGRES_PASSWORD: password
-          POSTGRES_DB: nexus_orders
+          POSTGRES_DB: batuhan_orders
         ports:
           - 5432:5432
       mongodb:
